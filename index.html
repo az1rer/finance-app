@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<title>Финансы</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#F2F2F7" id="metaTheme">
+<meta name="description" content="Личные финансы: доходы, расходы, шаблоны, группы и метрики">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Финансы">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+
+<!-- ══════════════ NAVIGATION BAR ══════════════ -->
+<header class="navbar" id="navbar">
+  <span class="navbar-title" id="navTitle">Обзор</span>
+  <button class="navbar-action" id="navAction" aria-label="Добавить операцию">
+    <i data-lucide="circle-plus" aria-hidden="true"></i>
+  </button>
+</header>
+
+<div class="app">
+
+  <!-- ══════════════ ОБЗОР ══════════════ -->
+  <section class="page on" id="page-home">
+    <div class="large-title">
+      <h1>Обзор</h1>
+      <div class="subtitle" id="homeDate">—</div>
+    </div>
+
+    <div class="seg stagger" id="homeSeg" role="tablist" aria-label="Период">
+      <div class="seg-thumb" id="homeSegThumb"></div>
+      <button class="seg-btn" data-p="day">День</button>
+      <button class="seg-btn" data-p="week">Неделя</button>
+      <button class="seg-btn on" data-p="month">Месяц</button>
+      <button class="seg-btn" data-p="year">Год</button>
+    </div>
+
+    <div class="stagger" id="homeHero"></div>
+
+    <div class="section stagger">
+      <div class="kpi-grid" id="homeKpi"></div>
+    </div>
+
+    <div class="section stagger" id="homeQuickWrap">
+      <div class="section-hdr">
+        <span class="section-title">Быстрый ввод</span>
+        <button class="section-link" data-go="tpl">Шаблоны</button>
+      </div>
+      <div class="hscroll" id="homeQuick"></div>
+    </div>
+
+    <div class="section stagger" id="homeTrendWrap">
+      <div class="chart-card">
+        <div class="chart-hdr">
+          <span class="chart-t">Динамика</span>
+          <span class="chart-s" id="homeTrendSub">—</span>
+        </div>
+        <div id="homeTrend"></div>
+      </div>
+    </div>
+
+    <div class="section stagger" id="homeBudgetWrap" hidden>
+      <div class="section-hdr"><span class="section-title">Бюджеты</span></div>
+      <div class="list" id="homeBudgets"></div>
+    </div>
+
+    <div class="section stagger" id="homeRecentWrap">
+      <div class="section-hdr">
+        <span class="section-title">Последние</span>
+        <button class="section-link" data-go="tx">Все</button>
+      </div>
+      <div class="list" id="homeRecent"></div>
+    </div>
+  </section>
+
+  <!-- ══════════════ ОПЕРАЦИИ ══════════════ -->
+  <section class="page" id="page-tx">
+    <div class="large-title">
+      <h1>Операции</h1>
+      <div class="subtitle" id="txSummary">—</div>
+    </div>
+
+    <div class="searchbar">
+      <i data-lucide="search" aria-hidden="true"></i>
+      <input type="search" id="txSearch" placeholder="Поиск по операциям" enterkeyhint="search" autocomplete="off">
+    </div>
+
+    <div class="seg" id="txSeg">
+      <div class="seg-thumb" id="txSegThumb"></div>
+      <button class="seg-btn" data-p="day">День</button>
+      <button class="seg-btn" data-p="week">Неделя</button>
+      <button class="seg-btn on" data-p="month">Месяц</button>
+      <button class="seg-btn" data-p="year">Год</button>
+      <button class="seg-btn" data-p="all">Всё</button>
+    </div>
+
+    <div class="chips" style="margin-bottom:16px" id="txFilters"></div>
+
+    <div id="txList"></div>
+  </section>
+
+  <!-- ══════════════ ШАБЛОНЫ ══════════════ -->
+  <section class="page" id="page-tpl">
+    <div class="large-title">
+      <h1>Шаблоны</h1>
+      <div class="subtitle" id="tplSummary">—</div>
+    </div>
+    <div class="seg" id="tplPageSeg">
+      <div class="seg-thumb" id="tplPageSegThumb"></div>
+      <button class="seg-btn on" data-p="expense">Расходы</button>
+      <button class="seg-btn" data-p="income">Доходы</button>
+    </div>
+    <div id="tplList"></div>
+  </section>
+
+  <!-- ══════════════ АНАЛИТИКА ══════════════ -->
+  <section class="page" id="page-stats">
+    <div class="large-title">
+      <h1>Аналитика</h1>
+      <div class="subtitle" id="statsDate">—</div>
+    </div>
+
+    <div class="seg stagger" id="statsSeg">
+      <div class="seg-thumb" id="statsSegThumb"></div>
+      <button class="seg-btn" data-p="week">Неделя</button>
+      <button class="seg-btn on" data-p="month">Месяц</button>
+      <button class="seg-btn" data-p="year">Год</button>
+      <button class="seg-btn" data-p="all">Всё</button>
+    </div>
+
+    <div id="statsBody"></div>
+  </section>
+
+  <!-- ══════════════ ЕЩЁ ══════════════ -->
+  <section class="page" id="page-more">
+    <div class="large-title"><h1>Ещё</h1></div>
+
+    <div class="section stagger">
+      <div class="section-caption">Внешний вид</div>
+      <div class="list">
+        <div class="row tappable" id="rowTheme">
+          <div class="row-ic" style="background:var(--indigo)"><i data-lucide="moon" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title">Тема</div></div>
+          <span class="row-val" id="themeVal">Системная</span>
+          <i class="chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+        </div>
+        <div class="row tappable" id="rowCur">
+          <div class="row-ic" style="background:var(--green)"><i data-lucide="russian-ruble" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title">Валюта</div></div>
+          <span class="row-val" id="curVal">₽</span>
+          <i class="chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="section stagger">
+      <div class="section-caption">Обратная связь</div>
+      <div class="list">
+        <div class="row" id="rowHaptic">
+          <div class="row-ic" style="background:var(--pink)"><i data-lucide="vibrate" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title">Вибрация</div></div>
+          <div class="switch" id="swHaptic" role="switch" tabindex="0" aria-label="Вибрация"></div>
+        </div>
+        <div class="row" id="rowSound">
+          <div class="row-ic" style="background:var(--orange)"><i data-lucide="volume-2" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title">Звуки</div></div>
+          <div class="switch" id="swSound" role="switch" tabindex="0" aria-label="Звуки"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section stagger">
+      <div class="section-caption">Данные</div>
+      <div class="list">
+        <div class="row tappable" id="rowExport">
+          <div class="row-ic" style="background:var(--blue)"><i data-lucide="download" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title">Экспорт в файл</div><div class="row-sub" id="expSub">—</div></div>
+          <i class="chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+        </div>
+        <div class="row tappable" id="rowImport">
+          <div class="row-ic" style="background:var(--teal)"><i data-lucide="upload" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title">Импорт из файла</div></div>
+          <i class="chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+        </div>
+        <div class="row tappable" id="rowDemo">
+          <div class="row-ic" style="background:var(--purple)"><i data-lucide="sparkles" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title">Демо-данные</div><div class="row-sub">Заполнить примерами за 60 дней</div></div>
+          <i class="chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="section stagger">
+      <div class="list">
+        <div class="row tappable" id="rowReset">
+          <div class="row-ic" style="background:var(--red)"><i data-lucide="trash-2" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title" style="color:var(--red)">Удалить все данные</div></div>
+        </div>
+      </div>
+      <div class="section-foot">Все данные хранятся только на этом устройстве и никуда не отправляются.</div>
+    </div>
+
+    <div class="about stagger">
+      <div class="about-icon"><i data-lucide="wallet" aria-hidden="true"></i></div>
+      <div class="about-n">Финансы</div>
+      <div class="about-v">Версия 1.0 · офлайн · без аккаунтов</div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ══════════════ TAB BAR ══════════════ -->
+<nav class="tabbar" role="tablist" aria-label="Разделы">
+  <div class="tabbar-inner">
+    <button class="tab on" data-tab="home" role="tab" aria-label="Обзор">
+      <i data-lucide="wallet" aria-hidden="true"></i><span>Обзор</span>
+    </button>
+    <button class="tab" data-tab="tx" role="tab" aria-label="Операции">
+      <i data-lucide="arrow-left-right" aria-hidden="true"></i><span>Операции</span>
+    </button>
+    <button class="tab" data-tab="tpl" role="tab" aria-label="Шаблоны">
+      <i data-lucide="layout-grid" aria-hidden="true"></i><span>Шаблоны</span>
+    </button>
+    <button class="tab" data-tab="stats" role="tab" aria-label="Аналитика">
+      <i data-lucide="chart-column" aria-hidden="true"></i><span>Аналитика</span>
+    </button>
+    <button class="tab" data-tab="more" role="tab" aria-label="Ещё">
+      <i data-lucide="ellipsis" aria-hidden="true"></i><span>Ещё</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ══════════════ SCRIM ══════════════ -->
+<div class="scrim" id="scrim"></div>
+
+<!-- ══════════════ ADD / EDIT TRANSACTION SHEET ══════════════ -->
+<div class="sheet" id="sheetAdd" role="dialog" aria-modal="true" aria-label="Операция">
+  <div class="grabber"></div>
+  <div class="sheet-inner">
+    <div class="sheet-nav">
+      <button class="sheet-btn" data-close="sheetAdd">Отмена</button>
+      <h2 id="addTitle">Новая операция</h2>
+      <button class="sheet-btn right dim" id="addSave">Готово</button>
+    </div>
+    <div class="sheet-body">
+      <div class="seg type-seg" id="addType">
+        <div class="seg-thumb" id="addTypeThumb"></div>
+        <button class="seg-btn on expense" data-t="expense">Расход</button>
+        <button class="seg-btn income" data-t="income">Доход</button>
+      </div>
+
+      <div class="np-display">
+        <div class="np-amt" id="addAmt"><span id="addAmtNum">0</span><span class="np-cur" id="addCur">₽</span></div>
+        <div class="np-hint" id="addHint">Выберите шаблон или введите сумму</div>
+      </div>
+
+      <div class="keypad" id="keypad">
+        <button class="key" data-k="1">1</button><button class="key" data-k="2">2</button><button class="key" data-k="3">3</button>
+        <button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="6">6</button>
+        <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button>
+        <button class="key fn" data-k=".">,</button>
+        <button class="key" data-k="0">0</button>
+        <button class="key fn" data-k="del" aria-label="Удалить цифру">
+          <i data-lucide="delete" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="section-caption" style="padding-top:18px">Шаблон</div>
+      <div class="chips" id="addTemplates"></div>
+
+      <div class="section-caption" style="padding-top:18px">Группа</div>
+      <div class="chips" id="addGroups"></div>
+
+      <div class="list" style="margin-top:18px">
+        <div class="field">
+          <span class="field-l">Дата</span>
+          <input type="date" id="addDate">
+        </div>
+        <div class="field">
+          <span class="field-l">Заметка</span>
+          <input type="text" id="addNote" placeholder="необязательно" maxlength="80" autocomplete="off">
+        </div>
+      </div>
+
+      <div id="addDeleteWrap" hidden style="margin-top:18px">
+        <div class="list">
+          <div class="row tappable" id="addDelete" style="justify-content:center">
+            <span style="color:var(--red);font-size:.95rem">Удалить операцию</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TEMPLATE SHEET ══════════════ -->
+<div class="sheet" id="sheetTpl" role="dialog" aria-modal="true" aria-label="Шаблон">
+  <div class="grabber"></div>
+  <div class="sheet-inner">
+    <div class="sheet-nav">
+      <button class="sheet-btn" data-close="sheetTpl">Отмена</button>
+      <h2 id="tplTitle">Новый шаблон</h2>
+      <button class="sheet-btn right dim" id="tplSave">Готово</button>
+    </div>
+    <div class="sheet-body">
+      <div class="seg type-seg" id="tplType">
+        <div class="seg-thumb" id="tplTypeThumb"></div>
+        <button class="seg-btn on expense" data-t="expense">Расход</button>
+        <button class="seg-btn income" data-t="income">Доход</button>
+      </div>
+
+      <div class="list">
+        <div class="field">
+          <span class="field-l">Название</span>
+          <input type="text" id="tplName" placeholder="Например, Кофе" maxlength="28" autocomplete="off">
+        </div>
+        <div class="field">
+          <span class="field-l">Сумма</span>
+          <input type="number" id="tplAmount" placeholder="необязательно" inputmode="decimal" min="0" step="0.01">
+        </div>
+      </div>
+
+      <div class="section-caption" style="padding-top:18px">Группа</div>
+      <div class="chips" id="tplGroups"></div>
+
+      <div class="section-caption" style="padding-top:18px">Иконка</div>
+      <div class="pick-grid" id="tplIcons"></div>
+
+      <div class="section-caption" style="padding-top:18px">Цвет</div>
+      <div class="pick-grid" id="tplColors"></div>
+
+      <div class="list" style="margin-top:18px">
+        <div class="row" id="rowTplFav">
+          <div class="row-body"><div class="row-title">В быстром вводе</div>
+            <div class="row-sub">Показывать на главном экране</div></div>
+          <div class="switch" id="swTplFav" role="switch" tabindex="0" aria-label="В быстром вводе"></div>
+        </div>
+      </div>
+
+      <div id="tplDeleteWrap" hidden style="margin-top:18px">
+        <div class="list">
+          <div class="row tappable" id="tplDelete" style="justify-content:center">
+            <span style="color:var(--red);font-size:.95rem">Удалить шаблон</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ GROUP SHEET ══════════════ -->
+<div class="sheet" id="sheetGroup" role="dialog" aria-modal="true" aria-label="Группа">
+  <div class="grabber"></div>
+  <div class="sheet-inner">
+    <div class="sheet-nav">
+      <button class="sheet-btn" data-close="sheetGroup">Отмена</button>
+      <h2 id="grpTitle">Новая группа</h2>
+      <button class="sheet-btn right dim" id="grpSave">Готово</button>
+    </div>
+    <div class="sheet-body">
+      <div class="seg type-seg" id="grpType">
+        <div class="seg-thumb" id="grpTypeThumb"></div>
+        <button class="seg-btn on expense" data-t="expense">Расход</button>
+        <button class="seg-btn income" data-t="income">Доход</button>
+      </div>
+
+      <div class="list">
+        <div class="field">
+          <span class="field-l">Название</span>
+          <input type="text" id="grpName" placeholder="Например, Еда" maxlength="24" autocomplete="off">
+        </div>
+        <div class="field" id="grpLimitField">
+          <span class="field-l">Лимит в месяц</span>
+          <input type="number" id="grpLimit" placeholder="без лимита" inputmode="decimal" min="0" step="1">
+        </div>
+      </div>
+      <div class="section-foot">Лимит показывает прогресс-бар бюджета на главном экране.</div>
+
+      <div class="section-caption" style="padding-top:14px">Иконка</div>
+      <div class="pick-grid" id="grpIcons"></div>
+
+      <div class="section-caption" style="padding-top:18px">Цвет</div>
+      <div class="pick-grid" id="grpColors"></div>
+
+      <div id="grpDeleteWrap" hidden style="margin-top:18px">
+        <div class="list">
+          <div class="row tappable" id="grpDelete" style="justify-content:center">
+            <span style="color:var(--red);font-size:.95rem">Удалить группу</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ACTION SHEET ══════════════ -->
+<div class="action-sheet" id="actionSheet" role="dialog" aria-modal="true">
+  <div class="as-group" id="asGroup"></div>
+  <div class="as-group as-cancel"><button class="as-btn" id="asCancel">Отмена</button></div>
+</div>
+
+<!-- ══════════════ ALERT ══════════════ -->
+<div class="alert-wrap" id="alertWrap" role="alertdialog" aria-modal="true">
+  <div class="alert">
+    <div class="alert-head">
+      <div class="alert-t" id="alertT">Заголовок</div>
+      <div class="alert-m" id="alertM"></div>
+    </div>
+    <div class="alert-btns" id="alertBtns"></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<!-- Иконки: Lucide (jsDelivr CDN), кэшируется service worker'ом для офлайна -->
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="js/icons.js?v=1"></script>
+<script src="js/store.js?v=1"></script>
+<script src="js/ui.js?v=1"></script>
+<script src="js/charts.js?v=1"></script>
+<script src="js/views.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>
