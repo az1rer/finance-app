@@ -17,6 +17,9 @@ const LNAME = {
   briefcase:'briefcase',cash:'banknote',   wallet:'wallet',   card:'credit-card',
   bank:'landmark',      piggy:'piggy-bank',chart:'chart-column', star:'star',
   tax:'receipt',        folder:'folder',
+  dice:'dices',         globe:'globe',     sms:'message-square-text', shield:'shield-check',
+  wand:'wand-sparkles', server:'server',   megaphone:'megaphone', cloud:'cloud',
+  users:'users',        percent:'percent', bike:'bike',       user:'user',
 
   /* служебные */
   plus:'plus',          check:'check',     close:'x',         search:'search',
@@ -28,7 +31,8 @@ const LNAME = {
   moon:'moon',          sun:'sun',         ruble:'russian-ruble',
   vibrate:'vibrate',    volume:'volume-2', download:'download', upload:'upload',
   swap:'arrow-left-right', grid:'layout-grid', circlePlus:'circle-plus',
-  walletMini:'wallet-minimal', backspace:'delete'
+  walletMini:'wallet-minimal', backspace:'delete',
+  calendarCheck:'calendar-check', scan:'scan-text', landmark:'landmark'
 };
 
 /* Обратная карта: lucide-имя → ключ (для фолбэка статичной разметки) */
@@ -152,7 +156,8 @@ const ICON_KEYS = [
   'cart','food','coffee','home','car','fuel','bus','train','plane','health','pill','gym',
   'shirt','gift','phone','wifi','tv','game','music','book','pet','baby','tools','beauty',
   'cinema','ticket','bag','laptop','bolt','water','edu','repeat','briefcase','cash','wallet','card',
-  'bank','piggy','chart','star','tax','folder'
+  'bank','piggy','chart','star','tax','folder',
+  'dice','globe','sms','shield','wand','server','megaphone','cloud','users','percent','bike','user'
 ];
 
 /* Палитра — системные цвета iOS */

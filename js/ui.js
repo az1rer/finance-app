@@ -13,7 +13,7 @@ function esc(s) {
 }
 
 /* ---------- Деньги и числа ---------- */
-const CUR = () => S.settings.currency || '₽';
+const CUR = () => '$';   /* все итоги — в долларах */
 
 function money(n, opts = {}) {
   const { sign = false, cur = true, compact = false } = opts;

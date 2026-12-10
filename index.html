@@ -6,7 +6,7 @@
 <title>Финансы</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#F2F2F7" id="metaTheme">
-<meta name="description" content="Личные финансы: доходы, расходы, шаблоны, группы и метрики">
+<meta name="description" content="Финансы: проекты, личные траты, импорт из TBC">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 
@@ -46,6 +46,29 @@
     </div>
 
     <div class="stagger" id="homeHero"></div>
+
+    <div class="section stagger">
+      <div class="action-grid">
+        <button class="action-tile" data-day="1">
+          <span class="action-ic" style="background:var(--indigo)"><i data-lucide="calendar-check" aria-hidden="true"></i></span>
+          <span class="action-t">Итоги дня</span>
+          <span class="action-s" id="homeDayState">—</span>
+        </button>
+        <button class="action-tile" data-tbc="1">
+          <span class="action-ic" style="background:#00A3E0"><i data-lucide="scan-text" aria-hidden="true"></i></span>
+          <span class="action-t">Скрин из TBC</span>
+          <span class="action-s">траты по карте</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="section stagger" id="homeProjWrap">
+      <div class="section-hdr">
+        <span class="section-title">Проекты</span>
+        <button class="section-link" data-go="proj">Подробно</button>
+      </div>
+      <div class="list" id="homeProj"></div>
+    </div>
 
     <div class="section stagger">
       <div class="kpi-grid" id="homeKpi"></div>
@@ -112,7 +135,7 @@
   <!-- ══════════════ ШАБЛОНЫ ══════════════ -->
   <section class="page" id="page-tpl">
     <div class="large-title">
-      <h1>Шаблоны</h1>
+      <h1>Категории</h1>
       <div class="subtitle" id="tplSummary">—</div>
     </div>
     <div class="seg" id="tplPageSeg">
@@ -121,6 +144,23 @@
       <button class="seg-btn" data-p="income">Доходы</button>
     </div>
     <div id="tplList"></div>
+  </section>
+
+  <!-- ══════════════ ПРОЕКТЫ ══════════════ -->
+  <section class="page" id="page-proj">
+    <div class="large-title">
+      <h1>Проекты</h1>
+      <div class="subtitle" id="projDate">—</div>
+    </div>
+    <div class="seg stagger" id="projSeg">
+      <div class="seg-thumb" id="projSegThumb"></div>
+      <button class="seg-btn" data-p="day">День</button>
+      <button class="seg-btn" data-p="week">Неделя</button>
+      <button class="seg-btn on" data-p="month">Месяц</button>
+      <button class="seg-btn" data-p="year">Год</button>
+      <button class="seg-btn" data-p="all">Всё</button>
+    </div>
+    <div id="projList"></div>
   </section>
 
   <!-- ══════════════ АНАЛИТИКА ══════════════ -->
@@ -138,6 +178,8 @@
       <button class="seg-btn" data-p="all">Всё</button>
     </div>
 
+    <div class="chips stagger" id="statsScope" style="margin-bottom:16px"></div>
+
     <div id="statsBody"></div>
   </section>
 
@@ -154,13 +196,33 @@
           <span class="row-val" id="themeVal">Системная</span>
           <i class="chevron" data-lucide="chevron-right" aria-hidden="true"></i>
         </div>
-        <div class="row tappable" id="rowCur">
-          <div class="row-ic" style="background:var(--green)"><i data-lucide="russian-ruble" aria-hidden="true"></i></div>
-          <div class="row-body"><div class="row-title">Валюта</div></div>
-          <span class="row-val" id="curVal">₽</span>
+      </div>
+    </div>
+
+    <div class="section stagger">
+      <div class="section-caption">Учёт</div>
+      <div class="list">
+        <div class="row tappable" data-go="proj">
+          <div class="row-ic" style="background:var(--indigo)"><i data-lucide="briefcase" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title">Проекты</div><div class="row-sub" id="projSub">—</div></div>
           <i class="chevron" data-lucide="chevron-right" aria-hidden="true"></i>
         </div>
+        <div class="row tappable" data-go="tpl">
+          <div class="row-ic" style="background:var(--orange)"><i data-lucide="layout-grid" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title">Категории и шаблоны</div><div class="row-sub" id="catSub">—</div></div>
+          <i class="chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+        </div>
+        <div class="row tappable" id="rowRate">
+          <div class="row-ic" style="background:var(--green)"><i data-lucide="landmark" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title">Курс НБГ</div><div class="row-sub" id="rateSub">загружаю…</div></div>
+          <span class="row-val" id="rateVal"></span>
+        </div>
+        <div class="row tappable" id="rowLearned">
+          <div class="row-ic" style="background:#00A3E0"><i data-lucide="scan-text" aria-hidden="true"></i></div>
+          <div class="row-body"><div class="row-title">Запомненные магазины</div><div class="row-sub" id="learnSub">—</div></div>
+        </div>
       </div>
+      <div class="section-foot">Все итоги — в долларах. Лари и рубли пересчитываются по курсу Нацбанка Грузии на дату операции.</div>
     </div>
 
     <div class="section stagger">
@@ -194,7 +256,7 @@
         </div>
         <div class="row tappable" id="rowDemo">
           <div class="row-ic" style="background:var(--purple)"><i data-lucide="sparkles" aria-hidden="true"></i></div>
-          <div class="row-body"><div class="row-title">Демо-данные</div><div class="row-sub">Заполнить примерами за 60 дней</div></div>
+          <div class="row-body"><div class="row-title">Демо-данные</div><div class="row-sub">Заполнить примерами за 30 дней</div></div>
           <i class="chevron" data-lucide="chevron-right" aria-hidden="true"></i>
         </div>
       </div>
@@ -207,13 +269,13 @@
           <div class="row-body"><div class="row-title" style="color:var(--red)">Удалить все данные</div></div>
         </div>
       </div>
-      <div class="section-foot">Все данные хранятся только на этом устройстве и никуда не отправляются.</div>
+      <div class="section-foot">Данные хранятся только в этом браузере на этом устройстве: по ссылке их никто не увидит. Скриншоты распознаются тут же и никуда не отправляются. Для переноса на другое устройство — экспорт и импорт файла.</div>
     </div>
 
     <div class="about stagger">
       <div class="about-icon"><i data-lucide="wallet" aria-hidden="true"></i></div>
       <div class="about-n">Финансы</div>
-      <div class="about-v">Версия 1.0 · офлайн · без аккаунтов</div>
+      <div class="about-v">Версия 2.0 · проекты · TBC</div>
     </div>
   </section>
 
@@ -228,8 +290,8 @@
     <button class="tab" data-tab="tx" role="tab" aria-label="Операции">
       <i data-lucide="arrow-left-right" aria-hidden="true"></i><span>Операции</span>
     </button>
-    <button class="tab" data-tab="tpl" role="tab" aria-label="Шаблоны">
-      <i data-lucide="layout-grid" aria-hidden="true"></i><span>Шаблоны</span>
+    <button class="tab" data-tab="proj" role="tab" aria-label="Проекты">
+      <i data-lucide="briefcase" aria-hidden="true"></i><span>Проекты</span>
     </button>
     <button class="tab" data-tab="stats" role="tab" aria-label="Аналитика">
       <i data-lucide="chart-column" aria-hidden="true"></i><span>Аналитика</span>
@@ -260,7 +322,7 @@
       </div>
 
       <div class="np-display">
-        <div class="np-amt" id="addAmt"><span id="addAmtNum">0</span><span class="np-cur" id="addCur">₽</span></div>
+        <div class="np-amt" id="addAmt"><span id="addAmtNum">0</span><button class="np-cur" id="addCur" aria-label="Сменить валюту">$</button></div>
         <div class="np-hint" id="addHint">Выберите шаблон или введите сумму</div>
       </div>
 
@@ -275,10 +337,15 @@
         </button>
       </div>
 
-      <div class="section-caption" style="padding-top:18px">Шаблон</div>
-      <div class="chips" id="addTemplates"></div>
+      <div class="section-caption" style="padding-top:18px">Куда</div>
+      <div class="chips" id="addProjects"></div>
 
-      <div class="section-caption" style="padding-top:18px">Группа</div>
+      <div id="addTplWrap">
+        <div class="section-caption" style="padding-top:18px">Шаблон</div>
+        <div class="chips" id="addTemplates"></div>
+      </div>
+
+      <div class="section-caption" style="padding-top:18px">Категория</div>
       <div class="chips" id="addGroups"></div>
 
       <div class="list" style="margin-top:18px">
@@ -364,7 +431,7 @@
   <div class="sheet-inner">
     <div class="sheet-nav">
       <button class="sheet-btn" data-close="sheetGroup">Отмена</button>
-      <h2 id="grpTitle">Новая группа</h2>
+      <h2 id="grpTitle">Новая категория</h2>
       <button class="sheet-btn right dim" id="grpSave">Готово</button>
     </div>
     <div class="sheet-body">
@@ -386,6 +453,17 @@
       </div>
       <div class="section-foot">Лимит показывает прогресс-бар бюджета на главном экране.</div>
 
+      <div class="list" style="margin-top:14px">
+        <div class="row">
+          <div class="row-body"><div class="row-title">Для проектов</div><div class="row-sub">Иначе — личные траты</div></div>
+          <div class="switch" id="swGrpBiz" role="switch" tabindex="0" aria-label="Для проектов"></div>
+        </div>
+        <div class="row" id="rowGrpDaily">
+          <div class="row-body"><div class="row-title">В итогах дня</div><div class="row-sub">Отдельное поле у каждого проекта</div></div>
+          <div class="switch" id="swGrpDaily" role="switch" tabindex="0" aria-label="В итогах дня"></div>
+        </div>
+      </div>
+
       <div class="section-caption" style="padding-top:14px">Иконка</div>
       <div class="pick-grid" id="grpIcons"></div>
 
@@ -395,10 +473,98 @@
       <div id="grpDeleteWrap" hidden style="margin-top:18px">
         <div class="list">
           <div class="row tappable" id="grpDelete" style="justify-content:center">
-            <span style="color:var(--red);font-size:.95rem">Удалить группу</span>
+            <span style="color:var(--red);font-size:.95rem">Удалить категорию</span>
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ DAY SHEET ══════════════ -->
+<div class="sheet" id="sheetDay" role="dialog" aria-modal="true" aria-label="Итоги дня">
+  <div class="grabber"></div>
+  <div class="sheet-inner">
+    <div class="sheet-nav">
+      <button class="sheet-btn" data-close="sheetDay">Отмена</button>
+      <h2>Итоги дня</h2>
+      <button class="sheet-btn right" id="daySave">Готово</button>
+    </div>
+    <div class="sheet-body">
+      <div class="list">
+        <div class="field">
+          <span class="field-l">Дата</span>
+          <input type="date" id="dayDate">
+        </div>
+      </div>
+      <div class="seg" id="dayCur" style="margin-top:14px">
+        <div class="seg-thumb" id="dayCurThumb"></div>
+        <button class="seg-btn on" data-p="USD">$ доллары</button>
+        <button class="seg-btn" data-p="RUB">₽ рубли</button>
+        <button class="seg-btn" data-p="GEL">₾ лари</button>
+      </div>
+      <div id="dayProjects"></div>
+      <div class="day-total" id="dayTotal"></div>
+      <div class="section-foot" id="dayHint"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ PROJECT SHEET ══════════════ -->
+<div class="sheet" id="sheetProj" role="dialog" aria-modal="true" aria-label="Проект">
+  <div class="grabber"></div>
+  <div class="sheet-inner">
+    <div class="sheet-nav">
+      <button class="sheet-btn" data-close="sheetProj">Отмена</button>
+      <h2 id="prjTitle">Новый проект</h2>
+      <button class="sheet-btn right dim" id="prjSave">Готово</button>
+    </div>
+    <div class="sheet-body">
+      <div class="list">
+        <div class="field">
+          <span class="field-l">Название</span>
+          <input type="text" id="prjName" placeholder="Например, Каз" maxlength="20" autocomplete="off">
+        </div>
+      </div>
+      <div class="section-caption" style="padding-top:18px">Иконка</div>
+      <div class="pick-grid" id="prjIcons"></div>
+      <div class="section-caption" style="padding-top:18px">Цвет</div>
+      <div class="pick-grid" id="prjColors"></div>
+      <div id="prjDeleteWrap" hidden style="margin-top:18px">
+        <div class="list">
+          <div class="row tappable" id="prjDelete" style="justify-content:center">
+            <span style="color:var(--red);font-size:.95rem">Удалить проект</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TBC IMPORT SHEET ══════════════ -->
+<div class="sheet" id="sheetTbc" role="dialog" aria-modal="true" aria-label="Импорт из TBC">
+  <div class="grabber"></div>
+  <div class="sheet-inner">
+    <div class="sheet-nav">
+      <button class="sheet-btn" data-close="sheetTbc">Отмена</button>
+      <h2>Из TBC</h2>
+      <button class="sheet-btn right dim" id="tbcSave">Добавить</button>
+    </div>
+    <div class="sheet-body">
+      <div class="ocr-status" id="tbcStatus" hidden>
+        <span class="spinner"></span><span id="tbcStatusT"></span>
+      </div>
+      <div id="tbcList"></div>
+      <div class="section-foot" id="tbcFoot"></div>
+      <div class="list" style="margin-top:14px">
+        <div class="row tappable" id="tbcMore" style="justify-content:center">
+          <span style="color:var(--blue);font-size:.95rem">Добавить ещё скриншот</span>
+        </div>
+      </div>
+      <details class="ocr-raw" id="tbcRawWrap" hidden>
+        <summary>Что распознано</summary>
+        <pre id="tbcRaw"></pre>
+      </details>
     </div>
   </div>
 </div>
@@ -422,15 +588,19 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
+<input type="file" id="tbcFile" accept="image/*" multiple hidden>
 
 <!-- Иконки: Lucide (jsDelivr CDN), кэшируется service worker'ом для офлайна -->
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"
         crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="js/icons.js?v=1"></script>
-<script src="js/store.js?v=1"></script>
-<script src="js/ui.js?v=1"></script>
-<script src="js/charts.js?v=1"></script>
-<script src="js/views.js?v=1"></script>
-<script src="js/app.js?v=1"></script>
+<script src="js/icons.js?v=2"></script>
+<script src="js/store.js?v=2"></script>
+<script src="js/rates.js?v=2"></script>
+<script src="js/ui.js?v=2"></script>
+<script src="js/charts.js?v=2"></script>
+<script src="js/views.js?v=2"></script>
+<script src="js/projects.js?v=2"></script>
+<script src="js/tbc.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

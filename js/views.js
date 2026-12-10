@@ -6,7 +6,7 @@
 /* ══════════════════════════════════════════════════════════
    ШИТ: ОПЕРАЦИЯ
    ══════════════════════════════════════════════════════════ */
-const ADD = { id: null, type: 'expense', buf: '0', templateId: null, groupId: null };
+const ADD = { id: null, type: 'expense', buf: '0', templateId: null, groupId: null, projectId: null, cur: 'GEL' };
 let addTypeSeg = null;
 
 function fmtBuf(buf) {
@@ -23,13 +23,17 @@ function openAdd(preset = {}) {
   ADD.type = tx ? tx.type : (preset.type || 'expense');
   ADD.templateId = tx ? tx.templateId : (preset.templateId || null);
   ADD.groupId = tx ? tx.groupId : (preset.groupId || null);
-  ADD.buf = tx ? String(tx.amount) : '0';
+  ADD.projectId = tx ? (tx.projectId || null) : (preset.projectId !== undefined ? preset.projectId : null);
+  ADD.cur = tx ? (tx.cur || 'USD') : (preset.cur || (ADD.projectId ? 'USD' : 'GEL'));
+  ADD.buf = tx ? String(tx.orig ?? tx.amount) : '0';
 
   if (!tx && preset.templateId) {
     const t = tplById(preset.templateId);
     if (t) {
       ADD.type = t.type;
       ADD.groupId = t.groupId;
+      const g = groupById(t.groupId);
+      if (g && g.kind === 'biz' && !ADD.projectId) ADD.projectId = S.settings.lastProject;
       if (t.amount > 0) ADD.buf = String(t.amount);
     }
   }
@@ -38,7 +42,6 @@ function openAdd(preset = {}) {
   $('addDate').value = tx ? tx.date : today();
   $('addNote').value = tx ? (tx.note || '') : '';
   $('addDeleteWrap').hidden = !tx;
-  $('addCur').textContent = CUR();
 
   if (addTypeSeg) addTypeSeg.set(ADD.type);
   addRefresh();
@@ -52,6 +55,18 @@ function addRefresh() {
   $('addAmtNum').textContent = fmtBuf(ADD.buf);
   $('addAmt').style.color = bufValue() > 0 ? color : 'var(--label-3)';
 
+  $('addCur').textContent = CURS[ADD.cur].sym;
+  const kind = ADD.projectId ? 'biz' : 'life';
+  const grpNow = ADD.groupId ? groupById(ADD.groupId) : null;
+  if (grpNow && (grpNow.kind || 'life') !== kind) { ADD.groupId = null; ADD.templateId = null; }
+
+  /* куда: личное или проект */
+  const projChip = (id, name, color, ic) => `
+    <button class="chip${(ADD.projectId || null) === id ? ' on' : ''}" data-aproj="${id || ''}"
+      style="${(ADD.projectId || null) === id ? `background:${COLOR_VAR(color)}` : ''}">${icon(ic)}<span>${esc(name)}</span></button>`;
+  $('addProjects').innerHTML = projChip(null, 'Личное', 'mint', 'user') +
+    activeProjects().map(p => projChip(p.id, p.name, p.color, p.icon)).join('');
+
   const tpl = ADD.templateId ? tplById(ADD.templateId) : null;
   const grp = ADD.groupId ? groupById(ADD.groupId) : null;
   $('addHint').textContent = tpl ? tpl.name
@@ -59,7 +74,8 @@ function addRefresh() {
     : 'Выберите шаблон или введите сумму';
 
   /* шаблоны текущего типа */
-  const tpls = S.templates.filter(t => t.type === ADD.type);
+  const tpls = S.templates.filter(t => t.type === ADD.type && ((groupById(t.groupId)?.kind || 'life') === kind));
+  $('addTplWrap').hidden = !tpls.length;
   $('addTemplates').innerHTML = tpls.length ? tpls.map(t => `
     <button class="chip${t.id === ADD.templateId ? ' on' : ''}" data-tpl="${t.id}"
       style="${t.id === ADD.templateId ? `background:${COLOR_VAR(t.color)}` : ''}">
@@ -68,7 +84,7 @@ function addRefresh() {
     : `<span style="font-size:.84rem;color:var(--label-3)">Нет шаблонов — создайте на вкладке «Шаблоны»</span>`;
 
   /* группы текущего типа */
-  const grps = S.groups.filter(g => g.type === ADD.type);
+  const grps = groupsOf(ADD.type, kind);
   $('addGroups').innerHTML = grps.map(g => `
     <button class="chip${g.id === ADD.groupId ? ' on' : ''}" data-grp="${g.id}"
       style="${g.id === ADD.groupId ? `background:${COLOR_VAR(g.color)}` : ''}">
@@ -100,31 +116,47 @@ function addKey(k) {
   addRefresh();
 }
 
-function addSubmit() {
-  const amount = bufValue();
-  if (amount <= 0) { haptic('error'); Audio_.error(); toast('Введите сумму', 'close', 'var(--red)'); return; }
+let addBusy = false;
+async function addSubmit() {
+  const orig = bufValue();
+  if (orig <= 0) { haptic('error'); Audio_.error(); toast('Введите сумму', 'close', 'var(--red)'); return; }
+  if (addBusy) return;
+  addBusy = true;
+  const date = $('addDate').value || today();
+  const conv = await convert(orig, ADD.cur, date);
+  addBusy = false;
+  const amount = conv.amount;
 
   const payload = {
-    type: ADD.type, amount,
-    groupId: ADD.groupId, templateId: ADD.templateId,
-    note: $('addNote').value, date: $('addDate').value || today()
+    type: ADD.type, amount, orig, cur: ADD.cur, projectId: ADD.projectId || null,
+    groupId: ADD.groupId, templateId: ADD.templateId, rq: conv.approx ? 1 : 0,
+    note: $('addNote').value, date
   };
+  if (ADD.projectId) S.settings.lastProject = ADD.projectId;
 
   if (ADD.id) {
     updateTx(ADD.id, payload);
     toast('Изменения сохранены', 'check', 'var(--green)');
   } else {
     addTx(payload);
-    toast(`${ADD.type === 'income' ? 'Доход' : 'Расход'} ${money(amount)}`,
+    toast(`${ADD.type === 'income' ? 'Доход' : 'Расход'} ${ADD.cur === 'USD' ? money(amount) : moneyIn(orig, ADD.cur) + ' ≈ ' + money(amount)}`,
           ADD.type === 'income' ? 'arrowUp' : 'arrowDown',
           ADD.type === 'income' ? 'var(--green)' : 'var(--red)');
-    fly((ADD.type === 'income' ? '+' : '−') + money(amount),
+    fly((ADD.type === 'income' ? '+' : '−') + moneyIn(orig, ADD.cur),
         ADD.type === 'income' ? 'var(--green)' : 'var(--red)',
         innerWidth / 2, innerHeight * 0.42);
   }
+  if (conv.approx) toast('Нет связи с НБГ — курс уточнится позже', 'clock', 'var(--orange)');
   haptic('success'); Audio_.save();
   closeSheet('sheetAdd');
   render();
+}
+
+/* Тап по значку валюты — следующая валюта */
+function addCycleCur() {
+  ADD.cur = CUR_ORDER[(CUR_ORDER.indexOf(ADD.cur) + 1) % CUR_ORDER.length];
+  haptic('light'); Audio_.tap();
+  addRefresh();
 }
 
 async function addDelete() {
@@ -215,7 +247,7 @@ async function tplDelete() {
 /* ══════════════════════════════════════════════════════════
    ШИТ: ГРУППА
    ══════════════════════════════════════════════════════════ */
-const GRP = { id: null, type: 'expense', icon: 'folder', color: 'blue' };
+const GRP = { id: null, type: 'expense', icon: 'folder', color: 'blue', kind: 'life', daily: false };
 let grpTypeSeg = null;
 
 function openGroup(id = null, preset = {}) {
@@ -224,6 +256,10 @@ function openGroup(id = null, preset = {}) {
   GRP.type = g ? g.type : (preset.type || 'expense');
   GRP.icon = g ? g.icon : 'folder';
   GRP.color = g ? g.color : 'blue';
+  GRP.kind = g ? (g.kind || 'life') : (preset.kind || 'life');
+  GRP.daily = g ? !!g.daily : false;
+  $('swGrpBiz').classList.toggle('on', GRP.kind === 'biz');
+  $('swGrpDaily').classList.toggle('on', GRP.daily);
 
   $('grpTitle').textContent = g ? 'Группа' : 'Новая группа';
   $('grpName').value = g ? g.name : '';
@@ -238,6 +274,7 @@ function openGroup(id = null, preset = {}) {
 
 function grpRefresh() {
   $('grpLimitField').style.display = GRP.type === 'expense' ? '' : 'none';
+  $('rowGrpDaily').style.display = GRP.kind === 'biz' ? '' : 'none';
 
   $('grpIcons').innerHTML = ICON_KEYS.map(k => `
     <button class="pick${k === GRP.icon ? ' on' : ''}" data-gicon="${k}" aria-label="${k}"
@@ -257,6 +294,7 @@ function grpSubmit() {
   const limit = parseFloat($('grpLimit').value);
   saveGroup({
     name, type: GRP.type, icon: GRP.icon, color: GRP.color,
+    kind: GRP.kind, daily: GRP.kind === 'biz' && GRP.daily,
     limit: GRP.type === 'expense' && isFinite(limit) && limit > 0 ? limit : null
   }, GRP.id);
   haptic('success'); Audio_.save();
@@ -311,7 +349,7 @@ function renderTemplates() {
       <div class="section-hdr">
         <span class="section-title" style="font-size:1.06rem;display:flex;align-items:center;gap:9px">
           <span class="row-ic" style="background:${COLOR_VAR(g.color)};width:27px;height:27px;border-radius:7px">${icon(g.icon)}</span>
-          ${esc(g.name)}
+          ${esc(g.name)}${g.kind === 'biz' ? '<span class="tag">проекты</span>' : ''}
         </span>
         <button class="section-link" data-editgrp="${g.id}">Изменить</button>
       </div>
@@ -343,10 +381,10 @@ function renderTemplates() {
       <div class="list">
         <div class="row tappable" id="newGroupRow">
           <div class="row-ic" style="background:var(--blue)">${icon('folder')}</div>
-          <div class="row-body"><div class="row-title" style="color:var(--blue)">Новая группа</div></div>
+          <div class="row-body"><div class="row-title" style="color:var(--blue)">Новая категория</div></div>
         </div>
       </div>
-      <div class="section-foot">Группы объединяют шаблоны: по ним считаются доли расходов, лимиты и рейтинги.</div>
+      <div class="section-foot">Категории с пометкой «проекты» используются для проектов, остальные — для личных трат.</div>
     </div>`;
 
   $('tplList').innerHTML = html;
@@ -358,7 +396,13 @@ function renderTemplates() {
    ══════════════════════════════════════════════════════════ */
 function renderStats() {
   const p = UI.statsPeriod;
-  const m = metrics(p);
+  const sc = UI.statsScope;
+  const m = metrics(p, new Date(), sc);
+  const scChip = (v, label, color) => `<button class="chip${sc === v ? ' on' : ''}" data-sscope="${v}"
+      style="${sc === v ? `background:${color}` : ''}">${esc(label)}</button>`;
+  $('statsScope').innerHTML = scChip('all', 'Всё', 'var(--blue)') + scChip('biz', 'Проекты', 'var(--indigo)') +
+    scChip('life', 'Личное', 'var(--mint)') +
+    activeProjects().map(pr => scChip(pr.id, pr.name, COLOR_VAR(pr.color))).join('');
   $('statsDate').textContent = rangeLabel(m.range);
 
   if (!m.list.length) {
@@ -374,7 +418,9 @@ function renderStats() {
   }
 
   const bucket = (p === 'year' || p === 'all') ? 'month' : 'day';
-  const ser = series(m.range, bucket);
+  const ser = series(m.range, bucket, sc);
+  const projRows = sc === 'all' || sc === 'biz' ? byProject(m.range).filter(r => r.count) : [];
+  const projMax = Math.max(1, ...projRows.map(r => Math.abs(r.net)));
   const groupsExp = byGroup(m.list, 'expense');
   const top = byTemplate(m.list, 'expense').slice(0, 5);
 
@@ -415,7 +461,7 @@ function renderStats() {
           <div class="kpi-d">${m.count} ${plural(m.count, 'операция', 'операции', 'операций')}</div>
         </div>
         <div class="kpi">
-          <div class="kpi-top"><span class="kpi-ic" style="background:var(--indigo)">${icon('piggy')}</span><span class="kpi-l">Норма сбережений</span></div>
+          <div class="kpi-top"><span class="kpi-ic" style="background:var(--indigo)">${icon('piggy')}</span><span class="kpi-l">${sc === 'life' ? 'Отложено' : 'Маржа'}</span></div>
           <div class="kpi-v">${m.savingRate == null ? '—' : Math.round(m.savingRate) + '%'}</div>
           <div class="kpi-d">от доходов</div>
         </div>
@@ -461,6 +507,23 @@ function renderStats() {
         </div>
       </div>
     </div>
+
+    ${projRows.length ? `
+    <div class="section stagger">
+      <div class="section-hdr"><span class="section-title">Прибыль по проектам</span></div>
+      <div class="list">
+        ${projRows.sort((a, b) => b.net - a.net).map(r => `
+          <div class="rank tappable" data-sscope="${r.project.id}">
+            <div class="rank-top">
+              <span class="row-ic" style="background:${COLOR_VAR(r.project.color)};width:24px;height:24px;border-radius:6px">${icon(r.project.icon)}</span>
+              <span class="rank-n">${esc(r.project.name)}</span>
+              <span class="rank-v" style="color:${r.net >= 0 ? 'var(--green)' : 'var(--red)'}">${money(r.net, { sign: true, compact: true })}</span>
+            </div>
+            <div class="rank-track"><div class="rank-fill" style="width:${(Math.abs(r.net) / projMax * 100).toFixed(1)}%;background:${r.net >= 0 ? COLOR_VAR(r.project.color) : 'var(--red)'}"></div></div>
+            <div class="rank-sub">выручка ${money(r.income, { compact: true })} · расходы ${money(r.expense, { compact: true })}${r.margin != null ? ' · маржа ' + Math.round(r.margin) + '%' : ''}</div>
+          </div>`).join('')}
+      </div>
+    </div>` : ''}
 
     ${top.length ? `
     <div class="section stagger">
@@ -520,11 +583,19 @@ function chooseTheme() {
   ]);
 }
 
-function chooseCurrency() {
-  const list = ['₽', '$', '€', '₸', '₴', '£'];
-  actionSheet('Валюта', list.map(c => ({
-    label: c, fn: () => { S.settings.currency = c; save(); syncSettings(); render(); toast('Валюта: ' + c, 'check'); }
-  })));
+/* Строка «Курс НБГ» в настройках */
+async function refreshRates(showToast = false) {
+  try {
+    const r = await fetchRate(today());
+    $('rateVal').textContent = `$1 = ${r.USD.toFixed(2).replace('.', ',')} ₾`;
+    $('rateSub').textContent = `100 ₽ = ${(r.RUB * 100).toFixed(2).replace('.', ',')} ₾ · $1 = ${(r.USD / r.RUB).toFixed(1).replace('.', ',')} ₽`;
+    const n = await fixPendingRates();
+    if (n) render();
+    if (showToast) toast(n ? `Курс обновлён, пересчитано ${n}` : 'Курс НБГ обновлён', 'check', 'var(--green)');
+  } catch {
+    $('rateSub').textContent = 'Нет связи с НБГ — используется последний курс';
+    if (showToast) toast('НБГ не отвечает', 'close', 'var(--red)');
+  }
 }
 
 function exportData() {
@@ -563,7 +634,7 @@ function importData(file) {
 
 async function applyDemo() {
   const ok = await confirmBox('Добавить демо-данные?',
-    'Будут созданы операции за последние 60 дней и лимиты для трёх групп.', 'Добавить', false);
+    'Будут созданы итоги по всем проектам и личные траты за последние 30 дней.', 'Добавить', false);
   if (!ok) return;
   const n = seedDemo();
   render();
@@ -571,9 +642,19 @@ async function applyDemo() {
   toast(`Добавлено ${n} ${plural(n, 'операция', 'операции', 'операций')}`, 'sparkles', 'var(--purple)');
 }
 
+async function forgetMerchants() {
+  const n = Object.keys(S.merchants).length;
+  if (!n) return toast('Пока ничего не запомнено', 'scan', 'var(--label-2)');
+  const ok = await confirmBox('Забыть магазины?',
+    `${n} ${plural(n, 'магазин', 'магазина', 'магазинов')} снова будут распознаваться только по правилам.`, 'Забыть');
+  if (!ok) return;
+  S.merchants = {}; save(); syncSettings();
+  toast('Готово', 'check', 'var(--green)');
+}
+
 async function resetAll() {
   const ok = await confirmBox('Удалить все данные?',
-    'Операции, шаблоны и группы будут стёрты без возможности восстановления.');
+    'Операции, проекты, шаблоны и категории будут стёрты без возможности восстановления.');
   if (!ok) return;
   localStorage.removeItem(KEY);
   haptic('heavy'); Audio_.del();
@@ -591,6 +672,7 @@ function plural(n, one, few, many) {
 
 function txLabel(t) {
   const tpl = t.templateId ? tplById(t.templateId) : null;
+  if (t.merchant) return t.merchant;
   if (tpl) return tpl.name;
   if (t.note) return t.note;
   const g = t.groupId ? groupById(t.groupId) : null;
@@ -598,6 +680,8 @@ function txLabel(t) {
 }
 
 function txIcon(t) {
+  const pr = t.projectId ? projById(t.projectId) : null;
+  if (pr && !t.merchant) return { icon: pr.icon, color: pr.color };
   const tpl = t.templateId ? tplById(t.templateId) : null;
   if (tpl) return { icon: tpl.icon, color: tpl.color };
   const g = t.groupId ? groupById(t.groupId) : null;

@@ -1,17 +1,20 @@
 /* Service worker: офлайн-кэш приложения */
-const CACHE = 'finance-v1';
+const CACHE = 'finance-v2';
 
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1',
+  './styles.css?v=2',
   './manifest.json',
-  './js/icons.js?v=1',
-  './js/store.js?v=1',
-  './js/ui.js?v=1',
-  './js/charts.js?v=1',
-  './js/views.js?v=1',
-  './js/app.js?v=1',
+  './js/icons.js?v=2',
+  './js/store.js?v=2',
+  './js/ui.js?v=2',
+  './js/charts.js?v=2',
+  './js/rates.js?v=2',
+  './js/views.js?v=2',
+  './js/projects.js?v=2',
+  './js/tbc.js?v=2',
+  './js/app.js?v=2',
   './icon-192.png',
   './icon-512.png',
   'https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js',
@@ -39,6 +42,8 @@ self.addEventListener('activate', e => {
 /* stale-while-revalidate: мгновенный ответ из кэша + фоновое обновление */
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  /* курсы НБГ — всегда из сети; модуль распознавания кэширует сам себя */
+  if (e.request.url.includes('nbg.gov.ge') || e.request.url.includes('tesseract')) return;
   e.respondWith(
     caches.match(e.request).then(cached => {
       const network = fetch(e.request).then(res => {
